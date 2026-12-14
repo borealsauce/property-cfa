@@ -118,6 +118,7 @@ table.grid tr.b td{font-weight:700}table.grid tr.hl td{background:#e8b9231c!impo
 </div>
 <div class="cards strip" id="strip"></div>
 <div class="adelcmp" id="adelcmp" style="display:none"></div>
+<div class="adelltl" id="adelltl" style="display:none"></div>
 <div class="pills noprint" id="tabs"><button class="pill" data-t="A">Cash Flow Analysis</button><button class="pill" data-t="L">Location &amp; Demographics</button><button class="pill" data-t="O">Charts &amp; OM</button></div>
 <section data-s="O" class="cov"><div class="cover"><div><div class="muted">OFFERING MEMORANDUM</div><h1 id="cvName" class="shim" style="font-size:40px"></h1><div id="cvAddr" class="muted" style="font-size:15px"></div><div class="cards" id="cvK" style="margin-top:14px"></div></div><div id="map3" class="mapbox sm"></div></div>
  </section>
@@ -230,7 +231,7 @@ const GRID=[['Gross Income','gi',$0,'sum','b'],['% Change','agc',PS,'avg'],['Ope
  ['Principal Reduction','pr',$0,'sum'],['Year End Loan Balance','bal',$0,''],['Cash Flow + Prin. Reduc.','cfp',$0,'sum','b'],['Total Return on Invest.','tr',P,'avg','hl'],
  ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl']];
 let M;
-function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);
+function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);setTimeout(adelLTL,0);
  el('lprice').style.display=el('pmode').value==='price'?'':'none';el('lcap').style.display=el('pmode').value==='cap'?'':'none';
  el('ldown').style.display=el('dpmode').value==='usd'?'':'none';el('lltv').style.display=el('dpmode').value==='ltv'?'':'none';
  const d=el('dtype').value;el('lio').style.display=d==='mx'?'':'none';el('lr2').style.display=d==='mx'?'':'none';
@@ -309,6 +310,7 @@ function exportX(){const RX=M.refi||M.rp;const m=M,nm=el('name').value||'Propert
  ws['!cols']=[{wch:28},...yrs.map(()=>({wch:13})),{wch:14}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cash Flow Analysis');{const N=Math.max(1,num('hold')||10),I=lst('incy'),O=lst('opxy'),ws2=XLSX.utils.aoa_to_sheet([['Entered by year',...Array.from({length:N},(_,i)=>'Year '+(i+1))],['Gross Income',...Array.from({length:N},(_,i)=>isFinite(I[i])?I[i]:null)],['Operating Expense',...Array.from({length:N},(_,i)=>isFinite(O[i])?O[i]:null)],[],['Blank years grow from the last entered value (income: Annual Gross Income Increase; expense: Annual Expense Increase).']]);Object.keys(ws2).forEach(c=>{const x=ws2[c];if(x&&x.t==='n')x.z='"$"#,##0'});ws2['!cols']=[{wch:20}];XLSX.utils.book_append_sheet(wb,ws2,'By Year Inputs')}
  if(demo&&demo.rings)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Metric','1 Mile','3 Miles','5 Miles'],...DM.map(([l,k])=>[l,...demo.rings.map(r=>r[k]??null)]),['Source',demo.src]]),'Demographics');
  {const cl=compList();if(cl.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Park','Address','Lot Rent/mo','Pads/Homes','Miles','Source'],...cl.map(x=>[x.n,x.a||'',x.rent??null,x.pads??null,x.d!=null?+x.d.toFixed(2):null,(x.urls||[x.url]).filter(Boolean).join(' | ')])]),'MHP Comps')}
+ if(/^Adel/.test(nm)){const LY=[2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];const LL=[["Gross Potential Rent at Market ($350 x 26 TOH lots)", [109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200]], ["Loss to Lease (26 TOH lots)", [-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200]], ["In-Place Lot Rent (26 TOH lots)", [70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400]], ["4 POH on Rent-to-Own ($700/mo total)", [33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400]], ["Gross Income (in-place)", [103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800]], ["Vacancy / Credit Loss / RTO Default (6.4%)", [-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827]], ["Effective Gross Income", [97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973]]];const S=a=>a.reduce((t,v)=>t+v,0);const B=[...LL.map(l=>[l[0],...l[1],S(l[1])]),['Operating Expense',...yrs.map(r=>Math.round(r.ox)),Math.round(S(yrs.map(r=>r.ox)))],['Net Operating Income',...yrs.map(r=>Math.round(r.noi)),Math.round(S(yrs.map(r=>r.noi)))]];const wl=XLSX.utils.aoa_to_sheet([['Adel MHC: Loss to Lease Build-Up'],['Line',...LY,'TOTAL'],...B]);for(let rr=2;rr<B.length+2;rr++)for(let cc=1;cc<=LY.length+1;cc++){const cl=wl[XLSX.utils.encode_cell({r:rr,c:cc})];if(cl&&cl.t==='n')cl.z='$#,##0;[Red]-$#,##0'}wl['!cols']=[{wch:48}];XLSX.utils.book_append_sheet(wb,wl,'Loss to Lease')}
  XLSX.writeFile(wb,nm.replace(/[^\w\- ]/g,'')+' CFA.xlsx')}
 function printOM(){document.body.classList.add('printing');Object.values(maps).forEach(m=>m&&m.invalidateSize());setTimeout(()=>{window.print();document.body.classList.remove('printing')},900)}
 // ---- location
@@ -394,6 +396,16 @@ function byClear(){const b=el('byclr');if(!el('incy').value&&!el('opxy').value){
 function byUndo(){if(!byPrev)return;el('incy').value=byPrev.i;el('opxy').value=byPrev.o;byPrev=null;clearTimeout(byT);byGrid();calc();saveCur();el('byundo').style.display='none';byMsg('Restored.');setTimeout(()=>byMsg(''),3000)}
 
 function adelCmp(){const box=el('adelcmp');if(!box)return;const nm=(el('name')&&el('name').value)||'';if(!/^Adel/.test(nm)){box.style.display='none';box.innerHTML='';return}box.style.display='';const C=[["Seller marketing sheet (Crexi listing)", 65268], ["Ours: January 2027 at $225, self-managed", 61977], ["Ours: January 2027 at $225, 10% mgmt fee", 52261], ["Ours: in-place now (assumed $190 lot rent), self-managed", 51588], ["Ours: in-place now (assumed $190 lot rent), 10% mgmt fee", 42894]];const rows=C.map(c=>{const n=c[1],p=n/0.08;return [tt(c[0]),td(n,$0),td(p,$0),td(p-800000,$0,1),td(p-1250000,$0,1),td(n/800000,P),td(n/1250000,P)]});box.innerHTML='<h3>Adel MHC: NOI vs seller marketing sheet, priced at an 8% cap</h3><div id="adelcmpT"></div>';table('adelcmpT',['Case','NOI','Price at 8% cap','vs $800k offer','vs $1.25M ask','Cap at $800k','Cap at $1.25M'],rows)}
+
+
+function adelLTL(){const box=el('adelltl');if(!box)return;const nm=(el('name')&&el('name').value)||'';if(!/^Adel/.test(nm)){box.style.display='none';box.innerHTML='';return}box.style.display='';
+const Y=[2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];const L=[["Gross Potential Rent at Market ($350 x 26 TOH lots)", [109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200]], ["Loss to Lease (26 TOH lots)", [-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200]], ["In-Place Lot Rent (26 TOH lots)", [70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400]], ["4 POH on Rent-to-Own ($700/mo total)", [33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400]], ["Gross Income (in-place)", [103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800]], ["Vacancy / Credit Loss / RTO Default (6.4%)", [-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827]], ["Effective Gross Income", [97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973]]];const m=M;const ox=m&&m.rows?m.rows.map(r=>r.ox):[];const noi=m&&m.rows?m.rows.map(r=>r.noi):[];
+const sum=a=>a.reduce((t,v)=>t+v,0);
+const line=(lab,vals,cls)=>`<tr class="${cls||''}"><td class="t">${lab}</td>`+vals.map(v=>`<td data-v="${Math.round(v)}">${$0(Math.round(v))}</td>`).join('')+`<td data-v="${Math.round(sum(vals))}">${$0(Math.round(sum(vals)))}</td></tr>`;
+let h='<h3>Adel MHC: Loss to Lease Build-Up</h3><div class="scroll"><table class="grid"><thead><tr><th class="t">Line</th>'+Y.map((y,i)=>`<th>${y}<br><span class="yy">year ${i+1}</span></th>`).join('')+'<th>TOTAL</th></tr></thead><tbody>';
+L.forEach(l=>{h+=line(l[0],l[1],l[0].indexOf('Effective')===0||l[0].indexOf('Gross Income')===0?'b':'')});
+h+=line('Operating Expense',ox);h+=line('Net Operating Income',noi,'hl');
+h+='</tbody></table></div>';box.innerHTML=h;}
 
 </script><!--SORTABLE-START--><script>
 /* Shared sortable tables (Grok Bot trackers). Click any header: asc/desc toggle with ▲/▼.
