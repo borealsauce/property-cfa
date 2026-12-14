@@ -117,6 +117,7 @@ table.grid tr.b td{font-weight:700}table.grid tr.hl td{background:#e8b9231c!impo
  <button class="pill" onclick="exportX()">Export .xlsx</button><button class="pill" onclick="emailIt()">Email</button><button class="pill" onclick="printOM()">Print / PDF</button>
 </div>
 <div class="cards strip" id="strip"></div>
+<div class="adelcmp" id="adelcmp" style="display:none"></div>
 <div class="pills noprint" id="tabs"><button class="pill" data-t="A">Cash Flow Analysis</button><button class="pill" data-t="L">Location &amp; Demographics</button><button class="pill" data-t="O">Charts &amp; OM</button></div>
 <section data-s="O" class="cov"><div class="cover"><div><div class="muted">OFFERING MEMORANDUM</div><h1 id="cvName" class="shim" style="font-size:40px"></h1><div id="cvAddr" class="muted" style="font-size:15px"></div><div class="cards" id="cvK" style="margin-top:14px"></div></div><div id="map3" class="mapbox sm"></div></div>
  </section>
@@ -229,7 +230,7 @@ const GRID=[['Gross Income','gi',$0,'sum','b'],['% Change','agc',PS,'avg'],['Ope
  ['Principal Reduction','pr',$0,'sum'],['Year End Loan Balance','bal',$0,''],['Cash Flow + Prin. Reduc.','cfp',$0,'sum','b'],['Total Return on Invest.','tr',P,'avg','hl'],
  ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl']];
 let M;
-function calc(){const m=M=model(),r1=m.rows[0]||{};
+function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);
  el('lprice').style.display=el('pmode').value==='price'?'':'none';el('lcap').style.display=el('pmode').value==='cap'?'':'none';
  el('ldown').style.display=el('dpmode').value==='usd'?'':'none';el('lltv').style.display=el('dpmode').value==='ltv'?'':'none';
  const d=el('dtype').value;el('lio').style.display=d==='mx'?'':'none';el('lr2').style.display=d==='mx'?'':'none';
@@ -391,6 +392,8 @@ function byClear(){const b=el('byclr');if(!el('incy').value&&!el('opxy').value){
  byArm=0;clearTimeout(byT);b.textContent='Clear by-year amounts';byPrev={i:el('incy').value,o:el('opxy').value};el('incy').value='';el('opxy').value='';byGrid();calc();saveCur();
  el('byundo').style.display='';byMsg('Cleared — projection uses Starting NOI and the annual increases.');byT=setTimeout(()=>{el('byundo').style.display='none';byMsg('');byPrev=null},15000)}
 function byUndo(){if(!byPrev)return;el('incy').value=byPrev.i;el('opxy').value=byPrev.o;byPrev=null;clearTimeout(byT);byGrid();calc();saveCur();el('byundo').style.display='none';byMsg('Restored.');setTimeout(()=>byMsg(''),3000)}
+
+function adelCmp(){const box=el('adelcmp');if(!box)return;const nm=(el('name')&&el('name').value)||'';if(!/^Adel/.test(nm)){box.style.display='none';box.innerHTML='';return}box.style.display='';const C=[["Seller marketing sheet (Crexi listing)", 65268], ["Ours: January 2027 at $225, self-managed", 61977], ["Ours: January 2027 at $225, 10% mgmt fee", 52261], ["Ours: in-place now (assumed $190 lot rent), self-managed", 51588], ["Ours: in-place now (assumed $190 lot rent), 10% mgmt fee", 42894]];const rows=C.map(c=>{const n=c[1],p=n/0.08;return [tt(c[0]),td(n,$0),td(p,$0),td(p-800000,$0,1),td(p-1250000,$0,1),td(n/800000,P),td(n/1250000,P)]});box.innerHTML='<h3>Adel MHC: NOI vs seller marketing sheet, priced at an 8% cap</h3><div id="adelcmpT"></div>';table('adelcmpT',['Case','NOI','Price at 8% cap','vs $800k offer','vs $1.25M ask','Cap at $800k','Cap at $1.25M'],rows)}
 
 </script><!--SORTABLE-START--><script>
 /* Shared sortable tables (Grok Bot trackers). Click any header: asc/desc toggle with ▲/▼.
