@@ -155,12 +155,12 @@ table.grid tr.b td{font-weight:700}table.grid tr.hl td{background:#e8b9231c!impo
 </div>
 <div class="muted neg" id="wn"></div>
 <div class="scroll" id="tGrid"></div>
-<h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet"></div>
+<h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet"></div><h2>Annualized Cap Rate %</h2><div class="chartbox" id="cCap"></div>
 </div></section>
 <section data-s="L"><div class="frm noprint"><div class="fg"><label>Address<input id="addr2"></label></div><button class="pill" onclick="runLoc(true)">Look up address</button> <span class="muted" id="lstat"></span></div>
  <div class="grid2"><div><h2>Location · 1 / 3 / 5 Mile Rings</h2><div id="map" class="mapbox"></div></div><div><h2>Demographics</h2><div class="scroll" id="tDemo"></div><div class="muted" id="demoSrc"></div></div></div>
  <h2>Nearby Mobile Home Park Comps</h2><div class="info" id="cSum"></div><div id="map2" class="mapbox"></div><div class="muted" id="cstat"></div><div class="scroll" id="tComp"></div></section>
-<section data-s="O" class="fin"><h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet2"></div><div class="grid2"><div><h2>NOI · Debt Service · Net Cash Flow</h2><div class="chartbox" id="c1"></div></div><div><h2>Value · Loan Balance · Equity</h2><div class="chartbox" id="c2"></div></div></div>
+<section data-s="O" class="fin"><h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet2"></div><h2>Annualized Cap Rate %</h2><div class="chartbox" id="cCap2"></div><div class="grid2"><div><h2>NOI · Debt Service · Net Cash Flow</h2><div class="chartbox" id="c1"></div></div><div><h2>Value · Loan Balance · Equity</h2><div class="chartbox" id="c2"></div></div></div>
  <h2>Debt &amp; Refi Summary</h2><div class="scroll" id="tDebt"></div>
  <h2>Projection by Year</h2><div class="scroll" id="tY"></div>
  </section><br></div>
@@ -221,7 +221,7 @@ function model(){
    refi={y:ry,nl,payoff:nl,co:null,rate:rr,pmt:rt==='io'||!ra?nl*rr:rt==='mx'&&rio>0?nl*rr:PMT(rr,ra,nl),am:ra&&rt!=='io'?PMT(rr,ra,nl):null,type:rt};S={bal:nl,r:rr,type:!ra?'io':rt,io:rio,am:ra,k:0,pmt:null}}
   const cf=l.noi-ds;rows.push({y,yr:start+y-1,...l,ds:-ds,cf,cfm:cf/12,agc:y>1&&L[y-2].gi?l.gi/L[y-2].gi-1:null,dscr:ds?l.noi/ds:null,coc:inv?cf/inv:null,pr:-pr,bal:balY,cfp:cf+pr,tr:inv?(cf+pr)/inv:null,val,equity:val!=null?val-balY:null,ltv:val?balY/val:null,co,tot:cf+(co||0),toc:inv?(cf+(co||0))/inv:null,
    net:cf,noi:l.noi,dsP:ds,prP:pr})}
- let _cc=0,_cp=0;rows.forEach(rw=>{_cc+=rw.cf;_cp+=-(rw.pr||0);rw.yld=price?rw.noi/price:null;rw.ccum=inv?_cc/inv:null;rw.ctroi=inv?(_cc+_cp)/inv:null});
+ let _cc=0,_cp=0;rows.forEach(rw=>{_cc+=rw.cf;_cp+=-(rw.pr||0);rw.yld=price?rw.noi/price:null;rw.ipcap=price?rw.noi/price:null;rw.acap=price?rw.noi/price:null;rw.ccum=inv?_cc/inv:null;rw.ctroi=inv?(_cc+_cp)/inv:null});
  const rr0=num('rrate')!=null?num('rrate')/100:(dt==='mx'&&num('rate2')!=null?num('rate2')/100:rate),ra0=num('ramy')||0,rt0=el('rtype').value,rio0=num('rioy')||0,pnl=ryv?origBal(loan0,rate,dt,ioy,amy,num('rate2')!=null?num('rate2')/100:null,ryTerm):null;
  const rp=pnl==null?null:{y:ryv,rate:rr0,nl:pnl,pmt:rt0==='io'||!ra0||(rt0==='mx'&&rio0>0)?pnl*rr0:PMT(rr0,ra0,pnl),am:ra0&&rt0!=='io'?PMT(rr0,ra0,pnl):null,type:rt0};
  const ioP=loan0*rate,amP=amy?(dt==='mx'?PMT(num('rate2')!=null?num('rate2')/100:rate,amy,loan0):PMT(rate,amy,loan0)):null;
@@ -233,7 +233,7 @@ const td=(v,f,c)=>v==null||!isFinite(v)?'<td data-v="">—</td>':`<td data-v="${
 const tt=s=>`<td class="t">${esc(s)}</td>`;
 const GRID=[['Gross Income','gi',$0,'sum','b'],['% Change','agc',PS,'avg'],['Operating Expense','ox',$0,'sum'],['Net Operating Income','noi',$0,'sum','hl'],['Debt Service','ds',$0,'sum'],
  ['Principal Reduction','pr',$0,'sum'],['Year End Loan Balance','bal',$0,''],['Cash Flow + Prin. Reduc.','cfp',$0,'sum','b'],['Total Return on Invest.','tr',P,'avg','hl'],
- ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl'],['Yield on Investment (NOI ÷ Price)','yld',P,'avg'],['Cumulative CF % of Cash Invested','ccum',P,''],['Cumulative Total ROI','ctroi',P,'hl']];
+ ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl'],['Yield on Investment (NOI ÷ Price)','yld',P,'avg'],['In-Place Cap Rate (In-Place NOI ÷ Price)','ipcap',P,'avg'],['Cumulative CF % of Cash Invested','ccum',P,''],['Cumulative Total ROI','ctroi',P,'hl']];
 let M;
 function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);setTimeout(adelLTL,0);
  el('lprice').style.display=el('pmode').value==='price'?'':'none';el('lcap').style.display=el('pmode').value==='cap'?'':'none';
@@ -250,7 +250,7 @@ function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);setTime
  const yrs=m.rows;const tot=(k,t)=>{const v=yrs.map(r=>r[k]).filter(x=>x!=null&&isFinite(x));return t==='sum'?v.reduce((a,b)=>a+b,0):t==='avg'&&v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
  el('tGrid').innerHTML='<table class="grid"><thead><tr><th class="t">'+esc(el('name').value||'Line')+'</th>'+yrs.map(r=>`<th>${r.yr}<br><span class="yy">year ${r.y}</span></th>`).join('')+'<th>TOTAL/<br>AVG</th></tr></thead><tbody>'+
   GRID.map(([l,k,f,t,c])=>`<tr class="${c||''}"><td class="t">${l}</td>`+yrs.map(r=>td(r[k],f,1)).join('')+td(tot(k,t),f,1)+'</tr>').join('')+'</tbody></table>';
- netChart('cNet',m.rows,m.refi?m.refi.y:null);netChart('cNet2',m.rows,m.refi?m.refi.y:null);
+ netChart('cNet',m.rows,m.refi?m.refi.y:null);netChart('cNet2',m.rows,m.refi?m.refi.y:null);capChart('cCap',m.rows,m.refi?m.refi.y:null);capChart('cCap2',m.rows,m.refi?m.refi.y:null);
  chart('c1',m.rows,[['NOI','noi','#e8b923'],['Debt Service','dsP','#ff2d3a'],['Cash Flow','cf','#22c55e']],[['Cash on Cash','coc',P],['Refi Cash-Out','co',$0]]);
  chart('c2',m.rows,[['Value','val','#e8b923'],['Loan Balance','bal','#ff2d3a'],['Equity','equity','#22c55e']],[['LTV','ltv',P],['Principal Reduction','prP',$0]]);
  if(cur!=='new')try{localStorage.setItem('pcfa_last',JSON.stringify(state()))}catch(e){}autoSaveNew()}
@@ -265,7 +265,7 @@ function chart(id,rows,ser,extra){const W=660,H=260,pl=84,pb=26,n=rows.length;le
   h.addEventListener('mousemove',show);h.addEventListener('touchstart',show,{passive:true});h.addEventListener('mouseleave',()=>el('ctip').style.display='none')})}
 function netChart(id,rows,refiY){const W=780,H=320,pl=64,pr=16,pb=54,pt=14,n=rows.length||1;
  const pc=v=>v==null||!isFinite(v)?null:v*100;
- const SER=[['Cash-on-Cash','coc','#e8b923',''],['Yield on Investment (NOI ÷ Price)','yld','#60a5fa',''],['Cumulative CF % of Cash Invested','ccum','#22c55e','6 4'],['Total ROI (CF + Principal)','troi','#a78bfa',''],['Cumulative Total ROI','ctroi','#fb923c','2 3']];
+ const SER=[['Cash-on-Cash','coc','#e8b923',''],['Yield on Investment (NOI ÷ Price)','yld','#60a5fa',''],['In-Place Cap Rate','ipcap','#f472b6','8 3'],['Cumulative CF % of Cash Invested','ccum','#22c55e','6 4'],['Total ROI (CF + Principal)','troi','#a78bfa',''],['Cumulative Total ROI','ctroi','#fb923c','2 3']];
  rows.forEach(r=>{r.troi=r.tr});
  const all=[];SER.forEach(sr=>rows.forEach(r=>{const v=pc(r[sr[1]]);if(v!=null)all.push(v)}));
  let mx=Math.max(0,...all),mn=Math.min(0,...all);if(mx===mn)mx=mn+1;const pad=(mx-mn)*.1;mx+=pad;if(mn<0)mn-=pad;
@@ -281,6 +281,22 @@ function netChart(id,rows,refiY){const W=780,H=320,pl=64,pr=16,pb=54,pt=14,n=row
  const box=el(id);if(!box)return;box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
  box.querySelectorAll('.hz').forEach(h=>{const show=e=>{const r=rows[+h.dataset.i],t=el('ctip');t.innerHTML=`<b>Year ${r.y}${r.y===refiY?' · Refi':''}</b>`+SER.map(sr=>`<div><span><i style="background:${sr[2]}"></i>${sr[0]}</span><span>${P(r[sr[1]])}</span></div>`).join('')+`<div><span>Cash Flow</span><span>${$0(r.cf)}</span></div><div><span>NOI</span><span>${$0(r.noi)}</span></div><div><span>Principal Reduction</span><span>${$0(r.pr)}</span></div>`;t.style.display='block';const p=e.touches?e.touches[0]:e;t.style.left=Math.min(innerWidth-240,p.clientX+14)+'px';t.style.top=(p.clientY+14)+'px'};
   h.addEventListener('mousemove',show);h.addEventListener('touchstart',show,{passive:true});h.addEventListener('mouseleave',()=>el('ctip').style.display='none')})}
+
+function capChart(id,rows,refiY){const box=el(id);if(!box)return;const W=780,H=300,pl=64,pr=16,pb=44,pt=18,n=rows.length||1;
+ const vals=rows.map(r=>r.acap==null||!isFinite(r.acap)?null:r.acap*100);
+ const all=vals.filter(v=>v!=null);let mx=Math.max(0,...all),mn=Math.min(0,...all);if(mx===mn)mx=mn+1;const pad=(mx-mn)*.15;mx+=pad;if(mn<0)mn-=pad;
+ const y=v=>pt+(H-pt-pb)*(mx-v)/(mx-mn),bw=(W-pl-pr)/n,cx=i=>pl+i*bw+bw/2;let g='';
+ for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#262626"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(1)+'%</text>'}
+ g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="#555"/>';
+ const pts=vals.map((v,i)=>v==null?'':cx(i)+','+y(v)).filter(Boolean).join(' ');
+ g+='<polyline fill="none" stroke="#e8b923" stroke-width="2.5" points="'+pts+'"/>'+vals.map((v,i)=>v==null?'':'<circle cx="'+cx(i)+'" cy="'+y(v)+'" r="3.5" fill="#e8b923"/><text x="'+cx(i)+'" y="'+(y(v)-9)+'" text-anchor="middle" style="fill:#e8b923">'+v.toFixed(2)+'%</text>').join('');
+ rows.forEach((r,i)=>{if(r.y===refiY)g+='<line x1="'+cx(i)+'" x2="'+cx(i)+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="#ff2d3a" stroke-dasharray="4 3" opacity=".7"/>';g+='<text x="'+cx(i)+'" y="'+(H-pb+16)+'" text-anchor="middle">Y'+r.y+'</text>'});
+ g+='<text transform="translate(14,'+((pt+H-pb)/2)+') rotate(-90)" text-anchor="middle">%</text>';
+ g+='<line x1="'+pl+'" x2="'+(pl+18)+'" y1="'+(H-10)+'" y2="'+(H-10)+'" stroke="#e8b923" stroke-width="3"/><text x="'+(pl+22)+'" y="'+(H-6)+'">Annualized Cap Rate (NOI ÷ Price)</text>';
+ rows.forEach((r,i)=>g+='<rect class="hz" data-i="'+i+'" x="'+(pl+i*bw)+'" y="0" width="'+bw+'" height="'+(H-pb)+'" fill="transparent"/>');
+ box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg>';
+ box.querySelectorAll('.hz').forEach(hz=>{const show=e=>{const r=rows[+hz.dataset.i],t=el('ctip');t.innerHTML='<b>Year '+r.y+(r.y===refiY?' · Refi':'')+'</b><div><span><i style="background:#e8b923"></i>Annualized Cap Rate</span><span>'+P(r.acap)+'</span></div><div><span>NOI</span><span>'+$0(r.noi)+'</span></div>';t.style.display='block';const p=e.touches?e.touches[0]:e;t.style.left=Math.min(innerWidth-240,p.clientX+14)+'px';t.style.top=(p.clientY+14)+'px'};
+  hz.addEventListener('mousemove',show);hz.addEventListener('touchstart',show,{passive:true});hz.addEventListener('mouseleave',()=>el('ctip').style.display='none')})}
 // ---- saves
 const store=()=>{try{return JSON.parse(localStorage.getItem('pcfa_props')||'{}')}catch(e){return {}}};
 function fillSaved(sel){const s=store();el('saved').innerHTML=Object.keys(s).map(k=>`<option value="${esc(k)}" ${k===sel?'selected':''}>${esc(k)}</option>`).join('')+`<option value="__new" ${sel==='__new'?'selected':''}>+ Add new</option>`}
