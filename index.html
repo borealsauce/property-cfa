@@ -137,6 +137,8 @@ table.grid tr.b td{font-weight:700}table.grid tr.hl td{background:#e8b9231c!impo
 <div class="box incbox"><h3>Income</h3><div class="hrow inc1">
 <label class="prim">Starting NOI (Year 1) ($/yr)<input id="inc" type="text" inputmode="decimal" placeholder="e.g. 100,000"></label>
 <label class="prim">Annual Gross Income Increase<span class="combo"><input id="g" type="text" inputmode="decimal" placeholder="3"><select id="gmode"><option value="pct">%</option><option value="usd">$ / yr</option></select></span></label>
+<label>Set Increase (blank = off)<span class="combo"><input id="si" type="text" inputmode="decimal" placeholder="blank"><select id="simode"><option value="usd">$ / yr</option><option value="pct">%</option></select></span></label>
+<label>Years Set Increase Applies<input id="siy" type="number" step="1" min="1" placeholder="all years"></label>
 <label>Starting Operating Expense ($/yr, optional)<input id="opx0" type="text" inputmode="decimal" placeholder="optional"></label>
 <label>Annual Expense Increase (%, optional)<input id="eg" type="number" step="any" placeholder="optional"></label>
 <label>Start year<input id="start" type="number" step="any"></label><label>Years shown<input id="hold" type="number" step="any"></label></div>
@@ -153,12 +155,12 @@ table.grid tr.b td{font-weight:700}table.grid tr.hl td{background:#e8b9231c!impo
 </div>
 <div class="muted neg" id="wn"></div>
 <div class="scroll" id="tGrid"></div>
-<h2>Net Cash Flow &amp; Cash on Cash</h2><div class="chartbox" id="cNet"></div>
+<h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet"></div>
 </div></section>
 <section data-s="L"><div class="frm noprint"><div class="fg"><label>Address<input id="addr2"></label></div><button class="pill" onclick="runLoc(true)">Look up address</button> <span class="muted" id="lstat"></span></div>
  <div class="grid2"><div><h2>Location · 1 / 3 / 5 Mile Rings</h2><div id="map" class="mapbox"></div></div><div><h2>Demographics</h2><div class="scroll" id="tDemo"></div><div class="muted" id="demoSrc"></div></div></div>
  <h2>Nearby Mobile Home Park Comps</h2><div class="info" id="cSum"></div><div id="map2" class="mapbox"></div><div class="muted" id="cstat"></div><div class="scroll" id="tComp"></div></section>
-<section data-s="O" class="fin"><h2>Net Cash Flow &amp; Cash-on-Cash</h2><div class="chartbox" id="cNet2"></div><div class="grid2"><div><h2>NOI · Debt Service · Net Cash Flow</h2><div class="chartbox" id="c1"></div></div><div><h2>Value · Loan Balance · Equity</h2><div class="chartbox" id="c2"></div></div></div>
+<section data-s="O" class="fin"><h2>Cash-on-Cash, Yield on Investment &amp; Total ROI</h2><div class="chartbox" id="cNet2"></div><div class="grid2"><div><h2>NOI · Debt Service · Net Cash Flow</h2><div class="chartbox" id="c1"></div></div><div><h2>Value · Loan Balance · Equity</h2><div class="chartbox" id="c2"></div></div></div>
  <h2>Debt &amp; Refi Summary</h2><div class="scroll" id="tDebt"></div>
  <h2>Projection by Year</h2><div class="scroll" id="tY"></div>
  </section><br></div>
@@ -175,13 +177,13 @@ const I=v=>v==null||!isFinite(v)?'—':Math.round(v).toLocaleString('en-US');
 const sg=v=>v>0?'pos':v<0?'neg':'';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const el=id=>document.getElementById(id);
-const F=['rioy','ron','opx0','eg','rate2','name','addr','prep','rev','units','pmode','price','capin','dpmode','down','ltv','rate','amy','term','dtype','ioy','rrate','ramy','rterm','rtype','impr','life','fed','st','vac','res','opx','reimb','inc','gmode','g','incy','opxy','start','hold'];
+const F=['rioy','ron','opx0','eg','rate2','name','addr','prep','rev','units','pmode','price','capin','dpmode','down','ltv','rate','amy','term','dtype','ioy','rrate','ramy','rterm','rtype','impr','life','fed','st','vac','res','opx','reimb','inc','gmode','g','si','simode','siy','incy','opxy','start','hold'];
 let DEF={},cur=null,demo=null,ret=null,comps=null;
 const pn=v=>{v=String(v??'').replace(/[$,\s]/g,'');return v===''||v==='-'?null:+v};
 const num=id=>pn(el(id)?.value);
-const MONEY=['price','down','inc','opx0'],MLIST=['incy','opxy'];
+const MONEY=['price','down','inc','opx0','si'],MLIST=['incy','opxy'];
 const fmtM=v=>{const n=pn(v);return n==null||!isFinite(n)?v:(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:2})};
-function fmtField(k){const e=el(k);if(!e||document.activeElement===e)return;if(MONEY.includes(k)||(k==='g'&&el('gmode').value==='usd'))e.value=e.value===''?'':fmtM(e.value);else if(MLIST.includes(k))e.value=normL(e.value)}
+function fmtField(k){const e=el(k);if(!e||document.activeElement===e)return;if(MONEY.includes(k)||(k==='g'&&el('gmode').value==='usd')||(k==='si'&&el('simode').value==='usd'))e.value=e.value===''?'':fmtM(e.value);else if(MLIST.includes(k))e.value=normL(e.value)}
 const lstv=s=>String(s||'').split(/;|,\s+|\s+/).map(x=>x.trim()).filter(x=>x!=='').map(x=>x.replace(/[$,]/g,''));
 const lstb=s=>{s=String(s||'');if(!s.trim())return[];const parts=s.includes(';')?s.split(';'):lstv(s);return parts.map(x=>{x=String(x).replace(/[$,\s]/g,'');return x===''?NaN:Number(x)})};
 const lst=id=>lstb(el(id).value);
@@ -199,7 +201,8 @@ const PMT=(r,n,pv)=>n?(r?pv*r/(1-Math.pow(1+r,-n)):pv/n):pv*r;
 function model(){
  const hold=Math.max(1,Math.min(30,num('hold')||15)),start=num('start')||new Date().getFullYear();
  const iv=lst('incy'),ov=lst('opxy'),g=num('g')||0,gm=el('gmode').value,gross=[];
- for(let y=0;y<hold;y++){gross.push(isFinite(iv[y])?iv[y]:y===0?(num('inc')||0)+(isFinite(ov[0])?ov[0]:(num('opx0')||0)):gm==='pct'?gross[y-1]*(1+g/100):gross[y-1]+g)}
+ const siOn=el('si')&&String(el('si').value).trim()!==''&&num('si')!=null,siV=num('si')||0,siM=el('simode')?el('simode').value:'usd',siN=num('siy')!=null&&num('siy')>=1?Math.round(num('siy')):Infinity,gOn=String(el('g').value).trim()!=='';
+ for(let y=0;y<hold;y++){let nx;if(y===0)nx=(num('inc')||0)+(isFinite(ov[0])?ov[0]:(num('opx0')||0));else{const prev=gross[y-1],inSet=siOn&&y+1<=siN;if(siOn&&!inSet&&!gOn)nx=prev;else if(inSet)nx=siM==='pct'?prev*(1+siV/100):prev+siV;else nx=gm==='pct'?prev*(1+g/100):prev+g}gross.push(isFinite(iv[y])?iv[y]:nx)}
  const vac=(num('vac')||0)/100,res=(num('res')||0)/100,opx=(num('opx')||0)/100,rb=(num('reimb')||0)/100;
  const o0=num('opx0'),eg=(num('eg')||0)/100,oc=[];let lo=null;for(let y=0;y<hold;y++){if(isFinite(ov[y]))lo=ov[y];else if(lo!=null)lo=lo*(1+eg);oc.push(isFinite(ov[y])?ov[y]:lo!=null?lo:o0==null?null:o0*Math.pow(1+eg,y))}
  const L=gross.map((gi,y)=>{const v=-gi*vac,r=-gi*res,agi=gi+v+r,ox=-(isFinite(ov[y])?ov[y]:oc[y]!=null?oc[y]:gi*opx),re=-ox*rb;return {gi,v,r,agi,ox,re,noi:agi+ox+re}});
@@ -218,6 +221,7 @@ function model(){
    refi={y:ry,nl,payoff:nl,co:null,rate:rr,pmt:rt==='io'||!ra?nl*rr:rt==='mx'&&rio>0?nl*rr:PMT(rr,ra,nl),am:ra&&rt!=='io'?PMT(rr,ra,nl):null,type:rt};S={bal:nl,r:rr,type:!ra?'io':rt,io:rio,am:ra,k:0,pmt:null}}
   const cf=l.noi-ds;rows.push({y,yr:start+y-1,...l,ds:-ds,cf,cfm:cf/12,agc:y>1&&L[y-2].gi?l.gi/L[y-2].gi-1:null,dscr:ds?l.noi/ds:null,coc:inv?cf/inv:null,pr:-pr,bal:balY,cfp:cf+pr,tr:inv?(cf+pr)/inv:null,val,equity:val!=null?val-balY:null,ltv:val?balY/val:null,co,tot:cf+(co||0),toc:inv?(cf+(co||0))/inv:null,
    net:cf,noi:l.noi,dsP:ds,prP:pr})}
+ let _cc=0,_cp=0;rows.forEach(rw=>{_cc+=rw.cf;_cp+=-(rw.pr||0);rw.yld=price?rw.noi/price:null;rw.ccum=inv?_cc/inv:null;rw.ctroi=inv?(_cc+_cp)/inv:null});
  const rr0=num('rrate')!=null?num('rrate')/100:(dt==='mx'&&num('rate2')!=null?num('rate2')/100:rate),ra0=num('ramy')||0,rt0=el('rtype').value,rio0=num('rioy')||0,pnl=ryv?origBal(loan0,rate,dt,ioy,amy,num('rate2')!=null?num('rate2')/100:null,ryTerm):null;
  const rp=pnl==null?null:{y:ryv,rate:rr0,nl:pnl,pmt:rt0==='io'||!ra0||(rt0==='mx'&&rio0>0)?pnl*rr0:PMT(rr0,ra0,pnl),am:ra0&&rt0!=='io'?PMT(rr0,ra0,pnl):null,type:rt0};
  const ioP=loan0*rate,amP=amy?(dt==='mx'?PMT(num('rate2')!=null?num('rate2')/100:rate,amy,loan0):PMT(rate,amy,loan0)):null;
@@ -229,7 +233,7 @@ const td=(v,f,c)=>v==null||!isFinite(v)?'<td data-v="">—</td>':`<td data-v="${
 const tt=s=>`<td class="t">${esc(s)}</td>`;
 const GRID=[['Gross Income','gi',$0,'sum','b'],['% Change','agc',PS,'avg'],['Operating Expense','ox',$0,'sum'],['Net Operating Income','noi',$0,'sum','hl'],['Debt Service','ds',$0,'sum'],
  ['Principal Reduction','pr',$0,'sum'],['Year End Loan Balance','bal',$0,''],['Cash Flow + Prin. Reduc.','cfp',$0,'sum','b'],['Total Return on Invest.','tr',P,'avg','hl'],
- ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl']];
+ ['Property Value (at cap)','val',$0,''],['Equity','equity',$0,''],['LTV','ltv',P,''],['Cash Flow (Monthly)','cfm',$0,'sum','b'],['Cash Flow (Annual)','cf',$0,'sum','hl'],['DSCR','dscr',X2,'avg','b'],['Cash on Cash Return','coc',P,'avg','hl'],['Yield on Investment (NOI ÷ Price)','yld',P,'avg'],['Cumulative CF % of Cash Invested','ccum',P,''],['Cumulative Total ROI','ctroi',P,'hl']];
 let M;
 function calc(){const m=M=model(),r1=m.rows[0]||{};setTimeout(adelCmp,0);setTimeout(adelLTL,0);
  el('lprice').style.display=el('pmode').value==='price'?'':'none';el('lcap').style.display=el('pmode').value==='cap'?'':'none';
@@ -259,17 +263,23 @@ function chart(id,rows,ser,extra){const W=660,H=260,pl=84,pb=26,n=rows.length;le
  s+='</svg><div class="muted">'+ser.map(x=>`<span class="lg" style="background:${x[2]}"></span>${x[0]}`).join('')+'</div>';const box=el(id);box.innerHTML=s;
  box.querySelectorAll('.hz').forEach(h=>{const show=e=>{const r=rows[+h.dataset.i],t=el('ctip');t.innerHTML=`<b>Year ${r.y}</b>`+ser.map(x=>`<div><span><i style="background:${x[2]}"></i>${x[0]}</span><span>${$0(r[x[1]])}</span></div>`).join('')+extra.map(x=>`<div><span>${x[0]}</span><span>${r[x[1]]==null?'—':x[2](r[x[1]])}</span></div>`).join('');t.style.display='block';const p=e.touches?e.touches[0]:e;t.style.left=Math.min(innerWidth-200,p.clientX+14)+'px';t.style.top=(p.clientY+14)+'px'};
   h.addEventListener('mousemove',show);h.addEventListener('touchstart',show,{passive:true});h.addEventListener('mouseleave',()=>el('ctip').style.display='none')})}
-function netChart(id,rows,refiY){const W=780,H=300,pl=84,pr=48,pb=26,pt=14,n=rows.length;const net=rows.map(r=>r.net),ds=rows.map(r=>r.ds),coc=rows.map(r=>r.coc||0);
- const all=[...net,...ds];const mx=Math.max(0,...all)*1.08||1,mn=Math.min(0,...all)*1.08;const sy=v=>pt+(H-pt-pb)*(mx-v)/(mx-mn||1),bw=(W-pl-pr)/n;
- const lmx=Math.max(0,...coc)*1.15||.01,lmn=Math.min(0,...coc)*1.15,ly=v=>pt+(H-pt-pb)*(lmx-v)/(lmx-lmn||1);let g='';
- 
- for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4,y=sy(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#262626"/><text x="${pl-6}" y="${y+4}" text-anchor="end">${$k(v)}</text>`;const lv=lmn+(lmx-lmn)*k/4;g+=`<text x="${W-pr+6}" y="${ly(lv)+4}">${(lv*100).toFixed(0)}%</text>`}
- rows.forEach((r,i)=>{[[net[i],'#22c55e'],[ds[i],'#ff2d3a']].forEach(([v,c],j)=>{const y0=sy(0),y=sy(v);g+=`<rect x="${pl+i*bw+bw*.12+j*bw*.38}" width="${bw*.38-2}" y="${Math.min(y,y0)}" height="${Math.abs(y0-y)}" fill="${v<0&&j===0?'#ff2d3a':c}" rx="2"/>`});g+=`<text x="${pl+i*bw+bw/2}" y="${H-8}" text-anchor="middle">Y${r.y}</text>`});
- g+=`<line x1="${pl}" x2="${W-pr}" y1="${sy(0)}" y2="${sy(0)}" stroke="#555"/><polyline fill="none" stroke="#e8b923" stroke-width="2.5" points="${coc.map((v,i)=>`${pl+i*bw+bw/2},${ly(v)}`).join(' ')}"/>`+coc.map((v,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${ly(v)}" r="3.5" fill="#e8b923"/>`).join('');
- {const dv=rows.map(r=>r.dscr),dm=Math.max(1.2,...dv.filter(v=>v!=null))*1.12,dy=v=>pt+(H-pt-pb)*(1-v/dm);g+=`<line x1="${pl}" x2="${W-pr}" y1="${dy(1)}" y2="${dy(1)}" stroke="#60a5fa" stroke-dasharray="6 4" opacity=".8"/><text x="${pl+4}" y="${dy(1)-4}" style="fill:#60a5fa">1.00x DSCR</text><polyline fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="2 3" points="${dv.map((v,i)=>v==null?'':`${pl+i*bw+bw/2},${dy(v)}`).join(' ')}"/>`+dv.map((v,i)=>v==null?'':`<circle cx="${pl+i*bw+bw/2}" cy="${dy(v)}" r="3" fill="#60a5fa"/><text x="${pl+i*bw+bw/2+6}" y="${dy(v)-6}" style="fill:#60a5fa;font-size:10px">${X2(v)}</text>`).join('')}
- rows.forEach((r,i)=>g+=`<rect class="hz" data-i="${i}" x="${pl+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>`);
- const box=el(id);box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="muted" style="margin-top:6px"><span class="lg" style="background:#22c55e"></span>Net cash flow<span class="lg" style="background:#ff2d3a"></span>Debt service<span class="lg" style="background:#e8b923"></span>Cash on cash (right axis)<span class="lg" style="background:#60a5fa"></span>DSCR (dashed line = 1.00x)</div>`;
- box.querySelectorAll('.hz').forEach(h=>{const show=e=>{const r=rows[+h.dataset.i],t=el('ctip');t.innerHTML=`<b>Year ${r.y}${r.y===refiY?' · Refi':''}</b><div><span>NOI</span><span>${$0(r.noi)}</span></div><div><span><i style="background:#ff2d3a"></i>Debt service</span><span>${$0(r.ds)}</span></div><div><span><i style="background:#22c55e"></i>Net cash flow</span><span>${$0(r.net)}</span></div><div><span><i style="background:#e8b923"></i>Cash on cash</span><span>${P(r.coc)}</span></div><div><span><i style="background:#60a5fa"></i>DSCR</span><span>${X2(r.dscr)}</span></div>`+(r.co!=null?`<div><span>Refi cash-out</span><span>${$0(r.co)}</span></div><div><span>Total CoC w/ refi</span><span>${P(r.toc)}</span></div>`:'');t.style.display='block';const p=e.touches?e.touches[0]:e;t.style.left=Math.min(innerWidth-220,p.clientX+14)+'px';t.style.top=(p.clientY+14)+'px'};
+function netChart(id,rows,refiY){const W=780,H=320,pl=64,pr=16,pb=54,pt=14,n=rows.length||1;
+ const pc=v=>v==null||!isFinite(v)?null:v*100;
+ const SER=[['Cash-on-Cash','coc','#e8b923',''],['Yield on Investment (NOI ÷ Price)','yld','#60a5fa',''],['Cumulative CF % of Cash Invested','ccum','#22c55e','6 4'],['Total ROI (CF + Principal)','troi','#a78bfa',''],['Cumulative Total ROI','ctroi','#fb923c','2 3']];
+ rows.forEach(r=>{r.troi=r.tr});
+ const all=[];SER.forEach(sr=>rows.forEach(r=>{const v=pc(r[sr[1]]);if(v!=null)all.push(v)}));
+ let mx=Math.max(0,...all),mn=Math.min(0,...all);if(mx===mn)mx=mn+1;const pad=(mx-mn)*.1;mx+=pad;if(mn<0)mn-=pad;
+ const y=v=>pt+(H-pt-pb)*(mx-v)/(mx-mn),bw=(W-pl-pr)/n,cx=i=>pl+i*bw+bw/2;let g='';
+ for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#262626"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v.toFixed(1)}%</text>`}
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="#555"/>`;
+ if(mn<100&&mx>100)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(100)}" y2="${y(100)}" stroke="#94a3b8" stroke-dasharray="3 3"/><text x="${W-pr-4}" y="${y(100)-4}" text-anchor="end" style="fill:#94a3b8">100%</text>`;
+ SER.forEach(sr=>{const pts=rows.map((r,i)=>{const v=pc(r[sr[1]]);return v==null?'':`${cx(i)},${y(v)}`}).filter(Boolean).join(' ');g+=`<polyline fill="none" stroke="${sr[2]}" stroke-width="2.5"${sr[3]?` stroke-dasharray="${sr[3]}" `:''} points="${pts}"/>`+rows.map((r,i)=>{const v=pc(r[sr[1]]);return v==null?'':`<circle cx="${cx(i)}" cy="${y(v)}" r="3.2" fill="${sr[2]}"/>`}).join('')});
+ rows.forEach((r,i)=>{if(r.y===refiY)g+=`<line x1="${cx(i)}" x2="${cx(i)}" y1="${pt}" y2="${H-pb}" stroke="#ff2d3a" stroke-dasharray="4 3" opacity=".7"/>`;g+=`<text x="${cx(i)}" y="${H-pb+16}" text-anchor="middle">Y${r.y}</text>`});
+ g+=`<text transform="translate(14,${(pt+H-pb)/2}) rotate(-90)" text-anchor="middle">%</text>`;
+ SER.forEach((sr,j)=>{const col=j%3,rw=Math.floor(j/3),x=pl+col*230,yy=H-22+rw*16;g+=`<line x1="${x}" x2="${x+18}" y1="${yy-4}" y2="${yy-4}" stroke="${sr[2]}" stroke-width="3"${sr[3]?` stroke-dasharray="${sr[3]}" `:''}/>`+`<text x="${x+22}" y="${yy}">${sr[0]}</text>`});
+ rows.forEach((r,i)=>g+=`<rect class="hz" data-i="${i}" x="${pl+i*bw}" y="0" width="${bw}" height="${H-pb}" fill="transparent"/>`);
+ const box=el(id);if(!box)return;box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+ box.querySelectorAll('.hz').forEach(h=>{const show=e=>{const r=rows[+h.dataset.i],t=el('ctip');t.innerHTML=`<b>Year ${r.y}${r.y===refiY?' · Refi':''}</b>`+SER.map(sr=>`<div><span><i style="background:${sr[2]}"></i>${sr[0]}</span><span>${P(r[sr[1]])}</span></div>`).join('')+`<div><span>Cash Flow</span><span>${$0(r.cf)}</span></div><div><span>NOI</span><span>${$0(r.noi)}</span></div><div><span>Principal Reduction</span><span>${$0(r.pr)}</span></div>`;t.style.display='block';const p=e.touches?e.touches[0]:e;t.style.left=Math.min(innerWidth-240,p.clientX+14)+'px';t.style.top=(p.clientY+14)+'px'};
   h.addEventListener('mousemove',show);h.addEventListener('touchstart',show,{passive:true});h.addEventListener('mouseleave',()=>el('ctip').style.display='none')})}
 // ---- saves
 const store=()=>{try{return JSON.parse(localStorage.getItem('pcfa_props')||'{}')}catch(e){return {}}};
@@ -310,7 +320,7 @@ function exportX(){const RX=M.refi||M.rp;const m=M,nm=el('name').value||'Propert
  ws['!cols']=[{wch:28},...yrs.map(()=>({wch:13})),{wch:14}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Cash Flow Analysis');{const N=Math.max(1,num('hold')||10),I=lst('incy'),O=lst('opxy'),ws2=XLSX.utils.aoa_to_sheet([['Entered by year',...Array.from({length:N},(_,i)=>'Year '+(i+1))],['Gross Income',...Array.from({length:N},(_,i)=>isFinite(I[i])?I[i]:null)],['Operating Expense',...Array.from({length:N},(_,i)=>isFinite(O[i])?O[i]:null)],[],['Blank years grow from the last entered value (income: Annual Gross Income Increase; expense: Annual Expense Increase).']]);Object.keys(ws2).forEach(c=>{const x=ws2[c];if(x&&x.t==='n')x.z='"$"#,##0'});ws2['!cols']=[{wch:20}];XLSX.utils.book_append_sheet(wb,ws2,'By Year Inputs')}
  if(demo&&demo.rings)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Metric','1 Mile','3 Miles','5 Miles'],...DM.map(([l,k])=>[l,...demo.rings.map(r=>r[k]??null)]),['Source',demo.src]]),'Demographics');
  {const cl=compList();if(cl.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Park','Address','Lot Rent/mo','Pads/Homes','Miles','Source'],...cl.map(x=>[x.n,x.a||'',x.rent??null,x.pads??null,x.d!=null?+x.d.toFixed(2):null,(x.urls||[x.url]).filter(Boolean).join(' | ')])]),'MHP Comps')}
- if(/^Adel/.test(nm)){const LY=[2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];const LL=[["Gross Potential Rent at Market ($350 x 26 TOH lots)", [109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200]], ["Loss to Lease (26 TOH lots)", [-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200]], ["In-Place Lot Rent (26 TOH lots)", [70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400]], ["4 POH on Rent-to-Own ($700/mo total)", [33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400]], ["Gross Income (in-place)", [103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800]], ["Vacancy / Credit Loss / RTO Default (6.4%)", [-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827]], ["Effective Gross Income", [97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973]]];const S=a=>a.reduce((t,v)=>t+v,0);const B=[...LL.map(l=>[l[0],...l[1],S(l[1])]),['Operating Expense',...yrs.map(r=>Math.round(r.ox)),Math.round(S(yrs.map(r=>r.ox)))],['Net Operating Income',...yrs.map(r=>Math.round(r.noi)),Math.round(S(yrs.map(r=>r.noi)))]];const wl=XLSX.utils.aoa_to_sheet([['Adel MHC: Loss to Lease Build-Up'],['Line',...LY,'TOTAL'],...B]);for(let rr=2;rr<B.length+2;rr++)for(let cc=1;cc<=LY.length+1;cc++){const cl=wl[XLSX.utils.encode_cell({r:rr,c:cc})];if(cl&&cl.t==='n')cl.z='$#,##0;[Red]-$#,##0'}wl['!cols']=[{wch:48}];XLSX.utils.book_append_sheet(wb,wl,'Loss to Lease')}
+ if(/^Adel/.test(nm)){const LY=yrs.map(r=>r.yr);let LL=[["Gross Potential Rent at Market ($350 x 26 TOH lots)", [109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200]], ["Loss to Lease (26 TOH lots)", [-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200]], ["In-Place Lot Rent (26 TOH lots)", [70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400]], ["4 POH on Rent-to-Own ($700/mo total)", [33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400]], ["Gross Income (in-place)", [103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800]], ["Vacancy / Credit Loss / RTO Default (6.4%)", [-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827]], ["Effective Gross Income", [97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973]]];if(!(yrs.length===10&&yrs.every((r,i)=>Math.abs(r.gi-[97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973][i])<0.5))){const egi=yrs.map(r=>r.gi),gross=egi.map(v=>v/0.936),toh=gross.map(v=>70200+(v-103800)*26/30),poh=gross.map((v,i)=>v-toh[i]);LL=[['Gross Potential Rent at Market ($350 x 26 TOH lots)',gross.map(()=>109200)],['Loss to Lease (26 TOH lots)',toh.map(v=>v-109200)],['In-Place Lot Rent (26 TOH lots)',toh],['4 POH on Rent-to-Own ($700/mo total)',poh],['Gross Income (in-place)',gross],['Vacancy / Credit Loss / RTO Default (6.4%)',gross.map((v,i)=>egi[i]-v)],['Effective Gross Income',egi]]}const S=a=>a.reduce((t,v)=>t+v,0);const B=[...LL.map(l=>[l[0],...l[1],S(l[1])]),['Operating Expense',...yrs.map(r=>Math.round(r.ox)),Math.round(S(yrs.map(r=>r.ox)))],['Net Operating Income',...yrs.map(r=>Math.round(r.noi)),Math.round(S(yrs.map(r=>r.noi)))]];const wl=XLSX.utils.aoa_to_sheet([['Adel MHC: Loss to Lease Build-Up'],['Line',...LY,'TOTAL'],...B]);for(let rr=2;rr<B.length+2;rr++)for(let cc=1;cc<=LY.length+1;cc++){const cl=wl[XLSX.utils.encode_cell({r:rr,c:cc})];if(cl&&cl.t==='n')cl.z='$#,##0;[Red]-$#,##0'}wl['!cols']=[{wch:48}];XLSX.utils.book_append_sheet(wb,wl,'Loss to Lease')}
  XLSX.writeFile(wb,nm.replace(/[^\w\- ]/g,'')+' CFA.xlsx')}
 function printOM(){document.body.classList.add('printing');Object.values(maps).forEach(m=>m&&m.invalidateSize());setTimeout(()=>{window.print();document.body.classList.remove('printing')},900)}
 // ---- location
@@ -380,7 +390,7 @@ async function go(){try{DEF=await (await fetch('data.json',{cache:'no-store'})).
  let last=null;try{last=JSON.parse(localStorage.getItem('pcfa_last')||'null')}catch(e){}if(last&&(last.inc==null||(last._v||0)<ver))last=null;
  const first=last||s[DEF.props[0].name];cur=first.name;fillSaved(first.name);
  document.querySelectorAll('#tabs .pill').forEach(b=>b.onclick=()=>tab(b.dataset.t));el('saved').addEventListener('change',onPick);el('name').addEventListener('input',onName);
- F.forEach(k=>{const e=el(k);if(e){e.addEventListener('input',calc);e.addEventListener('change',calc);e.addEventListener('blur',()=>{fmtField(k)})}});el('gmode').addEventListener('change',()=>{fmtField('g')});el('addr').addEventListener('change',()=>{el('addr2').value=el('addr').value});
+ F.forEach(k=>{const e=el(k);if(e){e.addEventListener('input',calc);e.addEventListener('change',calc);e.addEventListener('blur',()=>{fmtField(k)})}});el('gmode').addEventListener('change',()=>{fmtField('g')});el('simode').addEventListener('change',()=>{fmtField('si')});el('addr').addEventListener('change',()=>{el('addr2').value=el('addr').value});
  setState(first);tab('A');if(first.addr&&!(first.demo&&first.demo.rings))runLoc(false)}
 function tab(t){document.querySelectorAll('#tabs .pill').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section[data-s]').forEach(s=>s.style.display=s.dataset.s===t?'':'none');setTimeout(()=>{Object.values(maps).forEach(m=>m.invalidateSize());if(demo&&demo.geo)renderLoc()},60)}
 go();
@@ -399,7 +409,15 @@ function adelCmp(){const box=el('adelcmp');if(!box)return;const nm=(el('name')&&
 
 
 function adelLTL(){const box=el('adelltl');if(!box)return;const nm=(el('name')&&el('name').value)||'';if(!/^Adel/.test(nm)){box.style.display='none';box.innerHTML='';return}box.style.display='';
-const Y=[2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];const L=[["Gross Potential Rent at Market ($350 x 26 TOH lots)", [109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200]], ["Loss to Lease (26 TOH lots)", [-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200]], ["In-Place Lot Rent (26 TOH lots)", [70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400]], ["4 POH on Rent-to-Own ($700/mo total)", [33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400]], ["Gross Income (in-place)", [103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800]], ["Vacancy / Credit Loss / RTO Default (6.4%)", [-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827]], ["Effective Gross Income", [97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973]]];const m=M;const ox=m&&m.rows?m.rows.map(r=>r.ox):[];const noi=m&&m.rows?m.rows.map(r=>r.noi):[];
+const m0=M;const rows0=m0&&m0.rows?m0.rows:[];const Y=rows0.map(r=>r.yr);
+const B_EGI=[97157, 105581, 114005, 122429, 130853, 139277, 147701, 156125, 164549, 172973];
+const B=[[109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200, 109200],[-39000, -31200, -23400, -15600, -7800, 0, 7800, 15600, 23400, 31200],[70200, 78000, 85800, 93600, 101400, 109200, 117000, 124800, 132600, 140400],[33600, 34800, 36000, 37200, 38400, 39600, 40800, 42000, 43200, 44400],[103800, 112800, 121800, 130800, 139800, 148800, 157800, 166800, 175800, 184800],[-6643, -7219, -7795, -8371, -8947, -9523, -10099, -10675, -11251, -11827],B_EGI];
+const same=rows0.length===10&&rows0.every((r,i)=>Math.abs(r.gi-B_EGI[i])<0.5);
+let L;
+if(same){L=[["Gross Potential Rent at Market ($350 x 26 TOH lots)",B[0]],["Loss to Lease (26 TOH lots)",B[1]],["In-Place Lot Rent (26 TOH lots)",B[2]],["4 POH on Rent-to-Own ($700/mo total)",B[3]],["Gross Income (in-place)",B[4]],["Vacancy / Credit Loss / RTO Default (6.4%)",B[5]],["Effective Gross Income",B[6]]]}
+else{const egi=rows0.map(r=>r.gi),gross=egi.map(v=>v/0.936),toh=gross.map(v=>70200+(v-103800)*26/30),poh=gross.map((v,i)=>v-toh[i]),gpr=gross.map(()=>109200),ltl=toh.map(v=>v-109200),vac=gross.map((v,i)=>egi[i]-v);
+L=[["Gross Potential Rent at Market ($350 x 26 TOH lots)",gpr],["Loss to Lease (26 TOH lots)",ltl],["In-Place Lot Rent (26 TOH lots)",toh],["4 POH on Rent-to-Own ($700/mo total)",poh],["Gross Income (in-place)",gross],["Vacancy / Credit Loss / RTO Default (6.4%)",vac],["Effective Gross Income",egi]]}
+const m=M;const ox=m&&m.rows?m.rows.map(r=>r.ox):[];const noi=m&&m.rows?m.rows.map(r=>r.noi):[];
 const sum=a=>a.reduce((t,v)=>t+v,0);
 const line=(lab,vals,cls)=>`<tr class="${cls||''}"><td class="t">${lab}</td>`+vals.map(v=>`<td data-v="${Math.round(v)}">${$0(Math.round(v))}</td>`).join('')+`<td data-v="${Math.round(sum(vals))}">${$0(Math.round(sum(vals)))}</td></tr>`;
 let h='<h3>Adel MHC: Loss to Lease Build-Up</h3><div class="scroll"><table class="grid"><thead><tr><th class="t">Line</th>'+Y.map((y,i)=>`<th>${y}<br><span class="yy">year ${i+1}</span></th>`).join('')+'<th>TOTAL</th></tr></thead><tbody>';
